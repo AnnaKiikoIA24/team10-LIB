@@ -1,0 +1,87 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: library_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-library_db}
+      POSTGRES_USER: ${POSTGRES_USER:-library_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_strong_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - library_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-library_user} -d ${POSTGRES_DB:-library_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    container_name: library_meilisearch
+    restart: unless-stopped
+    ports:
+      - "7700:7700"
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-changeme_meili_master_key}
+      MEILI_ENV: ${MEILI_ENV:-production}
+    volumes:
+      - meili_data:/meili_data
+    networks:
+      - library_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:7700/health | grep -q available"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: library_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      dbName: ${POSTGRES_DB:-library_db}
+      user: ${POSTGRES_USER:-library_user}
+      password: ${POSTGRES_PASSWORD:-changeme_strong_password}
+      host: db
+      MEILISEARCH_URL: http://meilisearch:7700
+      SECRET_KEY: ${SECRET_KEY:-changeme_jwt_secret_key}
+      REFRESH_KEY: ${REFRESH_KEY:-changeme_jwt_refresh_key}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      folderSource: /app/public
+    depends_on:
+      db:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    networks:
+      - library_network
+
+  frontend:
+    build:
+      context: ./library
+      dockerfile: Dockerfile
+    container_name: library_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - library_network
+
+volumes:
+  postgres_data:
+    driver: local
+  meili_data:
+    driver: local
+
+networks:
+  library_network:
+    driver: bridge
