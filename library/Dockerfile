@@ -12,7 +12,7 @@ ENV VITE_ApiUrl=$VITE_ApiUrl
 RUN npm run build
 
 # Етап 2: Роздача статичних файлів через легкий веб-сервер Nginx
-FROM nginx:1.30-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 
 RUN rm -f /etc/nginx/conf.d/default.conf
 
