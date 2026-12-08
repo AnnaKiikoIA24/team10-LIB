@@ -1,5 +1,5 @@
 # Етап 1: Збірка React-застосунку на базі Node.js 24 LTS
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
