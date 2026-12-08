@@ -1,5 +1,5 @@
-# Етап 1: Збірка React-застосунку на базі Node.js 18 LTS
-FROM node:18-alpine AS builder
+# Етап 1: Збірка React-застосунку на базі Node.js 24 LTS
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ ENV VITE_ApiUrl=$VITE_ApiUrl
 RUN npm run build
 
 # Етап 2: Роздача статичних файлів через легкий веб-сервер Nginx
-FROM nginx:1.25-alpine AS runtime
+FROM nginx:1.30-alpine AS runtime
 
 RUN rm -f /etc/nginx/conf.d/default.conf
 
